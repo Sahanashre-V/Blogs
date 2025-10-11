@@ -1,6 +1,7 @@
 from rest_framework import viewsets, filters
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from django.utils.text import slugify
 from django_filters.rest_framework import DjangoFilterBackend
 from .models import Post, Category, Comment
 from .serializers import PostSerializer, PostDetailSerializer, CategorySerializer, CommentSerializer
@@ -10,8 +11,9 @@ class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = CategorySerializer
     lookup_field = 'slug'
 
-class PostViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = Post.objects.filter(published=True)
+
+class PostViewSet(viewsets.ModelViewSet):
+    queryset = Post.objects.all()
     serializer_class = PostSerializer
     lookup_field = 'slug'
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
@@ -19,16 +21,19 @@ class PostViewSet(viewsets.ReadOnlyModelViewSet):
     search_fields = ['title', 'content', 'excerpt']
     ordering_fields = ['created_at', 'title']
 
-    def get_serializer_class(self):
-        if self.action == 'retrieve':
-            return PostDetailSerializer
-        return PostSerializer
+    permission_classes = []  # No auth required
 
-    @action(detail=False, methods=['get'])
-    def latest(self, request):
-        latest_posts = self.queryset[:5]
-        serializer = self.get_serializer(latest_posts, many=True)
-        return Response(serializer.data)
+    def perform_create(self, serializer):
+        title = self.request.data.get("title", "")
+        base_slug = slugify(title) or "post"
+        slug = base_slug
+        counter = 1
+        # Ensure slug is unique
+        while Post.objects.filter(slug=slug).exists():
+            slug = f"{base_slug}-{counter}"
+            counter += 1
+        serializer.save(author_id=1, slug=slug)  # assumes a user with ID=1 exists
+
 
 class CommentViewSet(viewsets.ModelViewSet):
     queryset = Comment.objects.filter(approved=True)

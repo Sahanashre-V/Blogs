@@ -19,10 +19,13 @@ class PostSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Post
-        fields = ['id', 'title', 'slug', 'author', 'author_name', 'category', 
-                  'category_name', 'content', 'excerpt', 'image', 'published', 
-                  'created_at', 'updated_at', 'comments_count']
-        read_only_fields = ['author']
+        fields = [
+            'id', 'title', 'slug', 'author', 'author_name',
+            'category', 'category_name', 'content', 'excerpt',
+            'image', 'published', 'created_at', 'updated_at', 'comments_count'
+        ]
+        # 🔥 Important: mark 'slug', 'author', 'created_at', 'updated_at' as read-only
+        read_only_fields = ['slug', 'author', 'created_at', 'updated_at']
 
     def get_comments_count(self, obj):
         return obj.comments.filter(approved=True).count()
